@@ -26,6 +26,19 @@
     return v < min ? min : v > max ? max : v;
   }
 
+  /**
+   * Computes upward Archimedes buoyant force for a hull station.
+   */
+  function getBuoyancyForce(submergedFrac, density, surgeMultiplier, stationCount) {
+    const stations = stationCount || 5;
+    return (
+      (CONSTANTS.BUOYANCY_FORCE_SCALE / stations) *
+      clamp(submergedFrac, 0, 1) *
+      (density || 1.0) *
+      (surgeMultiplier || 1.0)
+    );
+  }
+
   function createVehicle(startX, startY) {
     return {
       x: startX,
@@ -210,6 +223,9 @@
    * Updates floating platforms & floating obstacles using Archimedes buoyancy.
    */
   function stepFloatingBodies(level, state, dt) {
+    const safeDt = clamp(dt || 0, 0, 0.05);
+    if (safeDt <= 0) return;
+    dt = safeDt;
     const t = state.time;
 
     // Floating pontoon platforms (Level 3, etc.)
@@ -280,6 +296,9 @@
    * Main physics sub-step for the Archimedes MK-IV rover.
    */
   function stepVehicle(level, state, input, dt) {
+    const safeDt = clamp(dt || 0, 0, 0.05);
+    if (safeDt <= 0) return;
+    dt = safeDt;
     const v = state.vehicle;
     const c = CONSTANTS;
 
@@ -412,11 +431,12 @@
           totalSubmerged += subFrac;
 
           // Archimedes principle: upward Fb = rho * g * displaced_volume
-          const fb =
-            (c.BUOYANCY_FORCE_SCALE / stationOffsets.length) *
-            subFrac *
-            water.density *
-            surgeMultiplier;
+          const fb = getBuoyancyForce(
+            subFrac,
+            water.density,
+            surgeMultiplier,
+            stationOffsets.length
+          );
 
           totalBuoyantForce += fb;
           fy -= fb;
@@ -674,6 +694,7 @@
 
   MA.physics = {
     createVehicle,
+    getBuoyancyForce,
     getTerrainY,
     getTerrainNormal,
     getWaterSample,
