@@ -4,6 +4,23 @@
 
   const MA = (global.MA = global.MA || {});
 
+  /**
+   * Cross-browser rounded-rectangle path helper (falls back if ctx.roundRect is absent).
+   */
+  function drawRoundedRectPath(ctx, x, y, width, height, radius) {
+    if (typeof ctx.roundRect === 'function') {
+      ctx.roundRect(x, y, width, height, radius);
+      return;
+    }
+    const r = Math.min(radius, Math.abs(width) * 0.5, Math.abs(height) * 0.5);
+    ctx.moveTo(x + r, y);
+    ctx.arcTo(x + width, y, x + width, y + height, r);
+    ctx.arcTo(x + width, y + height, x, y + height, r);
+    ctx.arcTo(x, y + height, x, y, r);
+    ctx.arcTo(x, y, x + width, y, r);
+    ctx.closePath();
+  }
+
   class GameRenderer {
     constructor(canvas) {
       this.canvas = canvas;
@@ -358,7 +375,7 @@
         } else if (o.kind === 'branch') {
           ctx.fillStyle = '#5c4033';
           ctx.beginPath();
-          ctx.roundRect(-o.width * 0.5, -o.height * 0.4, o.width, o.height * 0.8, 6);
+          drawRoundedRectPath(ctx, -o.width * 0.5, -o.height * 0.4, o.width, o.height * 0.8, 6);
           ctx.fill();
           ctx.fillStyle = '#2e6b56';
           ctx.beginPath();
@@ -395,9 +412,9 @@
         // Pontoon barrels underneath
         ctx.fillStyle = '#0ea5e9';
         ctx.beginPath();
-        ctx.roundRect(-p.width * 0.45, 0, 38, p.height * 0.5, 6);
-        ctx.roundRect(-19, 0, 38, p.height * 0.5, 6);
-        ctx.roundRect(p.width * 0.45 - 38, 0, 38, p.height * 0.5, 6);
+        drawRoundedRectPath(ctx, -p.width * 0.45, 0, 38, p.height * 0.5, 6);
+        drawRoundedRectPath(ctx, -19, 0, 38, p.height * 0.5, 6);
+        drawRoundedRectPath(ctx, p.width * 0.45 - 38, 0, 38, p.height * 0.5, 6);
         ctx.fill();
 
         // Wooden/steel deck
@@ -423,7 +440,7 @@
         if (o.kind === 'log') {
           ctx.fillStyle = '#6b4423';
           ctx.beginPath();
-          ctx.roundRect(-o.width * 0.5, -o.height * 0.5, o.width, o.height, 10);
+          drawRoundedRectPath(ctx, -o.width * 0.5, -o.height * 0.5, o.width, o.height, 10);
           ctx.fill();
           ctx.strokeStyle = '#3f2713';
           ctx.lineWidth = 2;
@@ -431,7 +448,7 @@
         } else if (o.kind === 'barrel') {
           ctx.fillStyle = '#ea580c';
           ctx.beginPath();
-          ctx.roundRect(-o.width * 0.5, -o.height * 0.5, o.width, o.height, 6);
+          drawRoundedRectPath(ctx, -o.width * 0.5, -o.height * 0.5, o.width, o.height, 6);
           ctx.fill();
           ctx.fillStyle = '#fed7aa';
           ctx.fillRect(-o.width * 0.5, -4, o.width, 8);
@@ -482,7 +499,7 @@
           ctx.fill();
           ctx.fillStyle = '#10b981';
           ctx.beginPath();
-          ctx.roundRect(-11, -11, 22, 22, 5);
+          drawRoundedRectPath(ctx, -11, -11, 22, 22, 5);
           ctx.fill();
           ctx.fillStyle = '#ecfdf5';
           ctx.fillRect(-7, -2.5, 14, 5);
@@ -526,7 +543,7 @@
         ctx.strokeStyle = '#e0f2fe';
         ctx.lineWidth = 2;
         ctx.beginPath();
-        ctx.roundRect(-56, 4, 112, 11 + inf * 9, 8);
+        drawRoundedRectPath(ctx, -56, 4, 112, 11 + inf * 9, 8);
         ctx.fill();
         ctx.stroke();
       }
