@@ -57,8 +57,13 @@
 
     showScreen(name) {
       Object.keys(this.screens).forEach((key) => {
-        if (this.screens[key]) {
-          this.screens[key].classList.toggle('hidden', key !== name);
+        const screen = this.screens[key];
+        if (screen) {
+          const isHidden = key !== name;
+          screen.classList.toggle('hidden', isHidden);
+          if (typeof screen.setAttribute === 'function') {
+            screen.setAttribute('aria-hidden', String(isHidden));
+          }
         }
       });
     }
@@ -70,6 +75,9 @@
     setGameplayVisible(visible) {
       this.hud.classList.toggle('hidden', !visible);
       this.touchControls.classList.toggle('hidden', !visible);
+      if (typeof this.hud.setAttribute === 'function') {
+        this.hud.setAttribute('aria-hidden', String(!visible));
+      }
       if (!visible) this.hideBanner();
     }
 
