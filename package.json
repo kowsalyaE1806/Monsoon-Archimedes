@@ -4,7 +4,7 @@
   "description": "Monsoon Archimedes — 2D amphibious vehicle adventure game powered by Archimedes buoyancy physics",
   "private": true,
   "scripts": {
-    "test": "node tests/physics.test.js && node tests/ui.test.js"
+    "test": "node tests/physics.test.js && node tests/ui.test.js && node tests/levels.test.js && node tests/audio.test.js"
   },
   "license": "MIT"
 }
