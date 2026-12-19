@@ -41,7 +41,9 @@
     _loadProgress() {
       try {
         const raw = global.localStorage.getItem(STORAGE_KEY);
-        return raw ? JSON.parse(raw) : {};
+        if (!raw) return {};
+        const parsed = JSON.parse(raw);
+        return parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed : {};
       } catch (e) {
         return {};
       }
@@ -152,6 +154,7 @@
     _bindEvents() {
       global.addEventListener('resize', () => this.renderer.resize());
       global.addEventListener('blur', () => this._clearInputs());
+      global.addEventListener('pagehide', () => this._clearInputs());
       if (typeof document.addEventListener === 'function') {
         document.addEventListener('visibilitychange', () => {
           if (document.hidden) {
