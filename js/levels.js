@@ -292,6 +292,21 @@
     return LEVEL_CONFIGS.find((l) => l.id === levelId) || LEVEL_CONFIGS[0];
   }
 
+  function getLevelSummary(levelId) {
+    const cfg = getLevelConfig(levelId);
+    return {
+      id: cfg.id,
+      code: cfg.code,
+      name: cfg.name,
+      distanceMeters: Math.round(cfg.finishX / 18),
+      waterZoneCount: cfg.waterZones.length,
+      staticObstacleCount: cfg.staticObstaclesDef.length,
+      floatingObstacleCount: cfg.floatingObstaclesDef.length,
+      floatingPlatformCount: cfg.floatingPlatformsDef.length,
+      collectibleCount: cfg.collectiblesDef.length
+    };
+  }
+
   function buildRuntimeLevel(levelId) {
     const cfg = getLevelConfig(levelId);
     const startX = 180;
@@ -381,6 +396,7 @@
   MA.levels = {
     ALL: LEVEL_CONFIGS,
     getLevelConfig,
+    getLevelSummary,
     buildRuntimeLevel
   };
 })(window);
