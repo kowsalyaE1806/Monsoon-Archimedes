@@ -1,10 +1,13 @@
 {
+  "id": "./",
   "name": "Monsoon Archimedes",
   "short_name": "Monsoon MK-IV",
   "description": "An interactive 2D amphibious vehicle adventure game inspired by Archimedes' principle and buoyancy.",
   "start_url": "./index.html",
+  "scope": "./",
   "display": "standalone",
   "orientation": "landscape",
+  "categories": ["games", "education"],
   "background_color": "#0b1822",
   "theme_color": "#0b1822",
   "icons": [
