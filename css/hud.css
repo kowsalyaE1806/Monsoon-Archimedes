@@ -104,6 +104,7 @@
 
 .condition-fill.critical {
   background: linear-gradient(90deg, #dc2626, #f87171);
+  box-shadow: 0 0 8px rgba(239, 68, 68, 0.55);
 }
 
 .energy-fill {
