@@ -100,7 +100,13 @@
     </header>
 
     <!-- Dynamic Contextual Tip / Warning Banner -->
-    <div id="hudBanner" class="hud-banner hidden" role="status"></div>
+    <div id="hudBanner" class="hud-banner hidden" role="status" aria-live="polite"></div>
+
+    <noscript>
+      <div class="noscript-banner">
+        JavaScript is required to run Monsoon Archimedes. Please enable JavaScript in your browser and reload.
+      </div>
+    </noscript>
 
     <!-- Optional On-Screen Touch / Mouse Controls Bar (Bottom) -->
     <div id="touchControls" class="touch-controls hidden" aria-label="On-screen driving controls">
