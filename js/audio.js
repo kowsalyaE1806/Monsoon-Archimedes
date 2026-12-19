@@ -24,8 +24,8 @@
 
     init() {
       if (this.initialized) {
-        if (this.ctx && this.ctx.state === 'suspended') {
-          this.ctx.resume().catch(() => {});
+        if (this.ctx && this.ctx.state === 'suspended' && typeof this.ctx.resume === 'function') {
+          Promise.resolve(this.ctx.resume()).catch(() => {});
         }
         return;
       }
@@ -318,6 +318,18 @@
         osc.start(t);
         osc.stop(t + 0.38);
       });
+    }
+
+    dispose() {
+      if (this.musicTimer) {
+        global.clearInterval(this.musicTimer);
+        this.musicTimer = null;
+      }
+      if (this.ctx && typeof this.ctx.close === 'function') {
+        Promise.resolve(this.ctx.close()).catch(() => {});
+      }
+      this.ctx = null;
+      this.initialized = false;
     }
   }
 
