@@ -1,44 +1,39 @@
-/* tests/audio.test.js — Web Audio fallback, mute toggle, and dispose lifecycle checks */
 'use strict';
 
-const assert = require('assert');
-const fs = require('fs');
-const path = require('path');
-const vm = require('vm');
+const assert = require('node:assert');
+const fs = require('node:fs');
+const path = require('node:path');
+const vm = require('node:vm');
 
-const root = path.resolve(__dirname, '..');
-const sandbox = {
-  console,
-  Math,
-  Promise,
-  setInterval: () => 42,
-  clearInterval: () => {}
-};
-sandbox.window = sandbox;
+function loadAudioModule() {
+  const sandbox = { console, Math, setInterval, clearInterval };
+  sandbox.window = sandbox;
+  const code = fs.readFileSync(path.join(__dirname, '..', 'js', 'audio.js'), 'utf8');
+  vm.runInNewContext(code, sandbox, { filename: 'js/audio.js' });
+  return sandbox.MA.audio;
+}
 
-vm.runInNewContext(fs.readFileSync(path.join(root, 'js/audio.js'), 'utf8'), sandbox, {
-  filename: 'js/audio.js'
-});
+const audio = loadAudioModule();
 
-const audio = sandbox.MA.audio;
-assert(audio, 'MA.audio should be instantiated');
+// Safe graceful degradation when Web AudioContext is absent (e.g. Node CI)
+audio.init();
 assert.strictEqual(audio.enabled, true);
 
-// Safe no-op behavior when AudioContext is unavailable
-audio.init();
-assert.strictEqual(audio.initialized, false, 'Should remain uninitialized without AudioContext');
+const toggled = audio.toggle();
+assert.strictEqual(toggled, false);
+assert.strictEqual(audio.toggle(), true);
 
-assert.strictEqual(audio.toggle(), false, 'First toggle should mute audio');
-assert.strictEqual(audio.toggle(), true, 'Second toggle should re-enable audio');
-
-audio.setGameplayState(true, 1.0);
-audio.updateTelemetry(0.5, 0.4, true);
+// Exercise all G0751 sound methods without throwing
+audio.setGameplayState(true, 1.2);
+audio.updateTelemetry(0.6, true);
+audio.playLift(true);
+audio.playLift(false);
+audio.playReversal();
+audio.playCisternFill();
 audio.playSplash(0.8);
-audio.playCollect('energy');
-audio.playImpact(0.5);
+audio.playImpact(0.7);
 audio.playVictory();
 audio.playGameOver();
 audio.dispose();
 
-assert.strictEqual(audio.initialized, false);
-console.log('PASS Audio engine fallback & lifecycle tests');
+console.log('audio.test.js passed (G0751 SoundEngine safe execution OK)');

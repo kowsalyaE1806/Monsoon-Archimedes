@@ -1,53 +1,66 @@
-/* tests/levels.test.js — Level geometry, water zone bounds, and collectible placement checks */
 'use strict';
 
-const assert = require('assert');
-const fs = require('fs');
-const path = require('path');
-const vm = require('vm');
+const assert = require('node:assert');
+const fs = require('node:fs');
+const path = require('node:path');
+const vm = require('node:vm');
 
-const root = path.resolve(__dirname, '..');
-const sandbox = { window: {}, console };
-sandbox.window = sandbox;
+function loadLevelsModule() {
+  const sandbox = { console };
+  sandbox.window = sandbox;
+  const code = fs.readFileSync(path.join(__dirname, '..', 'js', 'levels.js'), 'utf8');
+  vm.runInNewContext(code, sandbox, { filename: 'js/levels.js' });
+  return sandbox.MA.levels;
+}
 
-vm.runInNewContext(fs.readFileSync(path.join(root, 'js/levels.js'), 'utf8'), sandbox, {
-  filename: 'js/levels.js'
-});
+const levels = loadLevelsModule();
 
-const MA = sandbox.MA;
-assert.strictEqual(MA.levels.ALL.length, 3, 'Game must expose exactly 3 levels');
+// 1. Exactly 2 distinct playable levels per G0751 12-Hour Scope
+assert.strictEqual(levels.ALL.length, 2, 'G0751 requires strictly 2 playable levels');
+assert.strictEqual(levels.LOGICAL_WIDTH, 1280, 'Logical canvas width should be 1280');
+assert.strictEqual(levels.LOGICAL_HEIGHT, 720, 'Logical canvas height should be 720');
 
-for (const cfg of MA.levels.ALL) {
-  const summary = MA.levels.getLevelSummary(cfg.id);
-  assert.strictEqual(summary.id, cfg.id);
-  assert(summary.distanceMeters >= 400, `Level ${cfg.id} distance too short`);
+// 2. Stage 1 validation (Guided Starter Stage)
+const s1Summary = levels.getLevelSummary(1);
+assert.strictEqual(s1Summary.id, 1);
+assert.strictEqual(s1Summary.code, 'STAGE 1');
+assert.strictEqual(s1Summary.name, 'CALM PADDY SLUICES');
+assert.strictEqual(s1Summary.pumpCount, 2);
+assert.strictEqual(s1Summary.conveyorCount, 2);
+assert.strictEqual(s1Summary.cisternCount, 1);
+assert.strictEqual(s1Summary.totalCapacity, 4);
 
-  // Verify terrain x coordinates are strictly increasing and cover finishX
-  for (let i = 1; i < cfg.terrain.length; i++) {
-    assert(
-      cfg.terrain[i].x > cfg.terrain[i - 1].x,
-      `Level ${cfg.id} terrain node ${i} must have increasing x`
+const s1Runtime = levels.buildRuntimeLevel(1);
+assert.strictEqual(s1Runtime.initialParcels.length, 1);
+assert.strictEqual(s1Runtime.cisterns[0].filled, 0);
+assert.strictEqual(s1Runtime.runoffZones[0].mode, 'staticPool');
+
+// 3. Stage 2 validation (Advanced Multi-Node Stage)
+const s2Summary = levels.getLevelSummary(2);
+assert.strictEqual(s2Summary.id, 2);
+assert.strictEqual(s2Summary.code, 'STAGE 2');
+assert.strictEqual(s2Summary.name, 'SURGING TERRACE SLUICES');
+assert.strictEqual(s2Summary.pumpCount, 4);
+assert.strictEqual(s2Summary.conveyorCount, 3);
+assert.strictEqual(s2Summary.cisternCount, 2);
+assert.strictEqual(s2Summary.totalCapacity, 6);
+assert.strictEqual(s2Summary.runoffHazardCount, 3);
+
+const s2Runtime = levels.buildRuntimeLevel(2);
+assert.strictEqual(s2Runtime.initialParcels.length, 2);
+assert.ok(
+  s2Runtime.runoffZones.every((r) => r.mode === 'surge'),
+  'All Stage 2 runoff zones should actively surge'
+);
+
+// 4. Every pump must define adjacentConveyors for the every-3rd-activation reversal rule
+for (const cfg of levels.ALL) {
+  for (const pump of cfg.pumps) {
+    assert.ok(
+      Array.isArray(pump.adjacentConveyors) && pump.adjacentConveyors.length >= 1,
+      `Pump ${pump.id} must declare adjacentConveyors`
     );
   }
-  assert(
-    cfg.terrain[cfg.terrain.length - 1].x >= cfg.finishX,
-    `Level ${cfg.id} terrain must extend past finishX`
-  );
-
-  // Verify water zones have positive width and valid density
-  for (const z of cfg.waterZones) {
-    assert(z.x2 > z.x1, `Level ${cfg.id} water zone must have x2 > x1`);
-    assert(z.density > 0, `Level ${cfg.id} water density must be positive`);
-  }
-
-  // Verify runtime build succeeds and collectibles lie within level bounds
-  const rt = MA.levels.buildRuntimeLevel(cfg.id);
-  assert.strictEqual(rt.collectibles.length, summary.collectibleCount);
-  for (const c of rt.collectibles) {
-    assert(c.x > rt.startX && c.x < cfg.finishX, `Level ${cfg.id} collectible out of bounds at x=${c.x}`);
-  }
-
-  console.log(
-    `PASS Level ${cfg.id} geometry (${summary.distanceMeters}m, ${summary.waterZoneCount} water zones, ${summary.collectibleCount} collectibles)`
-  );
 }
+
+console.log('levels.test.js passed (G0751 2-stage validation OK)');
