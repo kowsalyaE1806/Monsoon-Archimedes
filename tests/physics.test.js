@@ -86,17 +86,21 @@ const { physics } = MA;
 {
   const { level, state } = makeState(MA, 1);
   const cfg = level.config;
-  const p1Lower = state.pumps.find((p) => p.id === 'p1_lower');
 
-  // Drive right from startX=520 toward p1Lower (x=660)
-  for (let i = 0; i < 40; i++) {
+  // Drive right from startX=520 to p1_lower (x=660): 140px at 295px/s => 16 steps * 0.03s (~141.6px)
+  for (let i = 0; i < 16; i++) {
     state.time += 0.03;
     physics.stepVehicle(cfg, state, { right: true }, 0.03);
     physics.stepParcels(cfg, state, 0.03);
   }
   assert.strictEqual(state.vehicle.dockedPumpId, 'p1_lower', 'Vehicle should dock at p1_lower');
 
-  // Hold rotateCW to turn Archimedes screw until pump activates
+  // Wait briefly for feeder parcel (x=420 -> x>=615 at 82px/s takes ~2.4s) then rotate screw
+  for (let i = 0; i < 66; i++) {
+    state.time += 0.03;
+    physics.stepVehicle(cfg, state, {}, 0.03);
+    physics.stepParcels(cfg, state, 0.03);
+  }
   for (let i = 0; i < 35; i++) {
     state.time += 0.03;
     physics.stepVehicle(cfg, state, { rotateCW: true }, 0.03);
@@ -105,11 +109,14 @@ const { physics } = MA;
   assert.ok(state.activationCount >= 1, 'Rotating while docked should increment activationCount');
   assert.ok(state.parcelsLifted >= 1, 'Docked pump activation should lift conveyor parcel');
 
-  // Drive left to ramp (x=190) and climb to middle terrace (y=410)
-  for (let i = 0; i < 120; i++) {
+  // Drive left to ramp (x=190, y=590) and climb onto middle terrace (y=410)
+  for (let i = 0; i < 110; i++) {
     state.time += 0.03;
-    const nearRamp = state.vehicle.x <= 220;
-    physics.stepVehicle(cfg, state, nearRamp ? { up: true } : { left: true }, 0.03);
+    if (state.vehicle.x > 215 && state.vehicle.y > 500) {
+      physics.stepVehicle(cfg, state, { left: true }, 0.03);
+    } else if (state.vehicle.y > 415) {
+      physics.stepVehicle(cfg, state, { up: true }, 0.03);
+    }
   }
   assert.ok(state.vehicle.y <= 435, `Vehicle should climb ramp onto upper terrace (y=${state.vehicle.y})`);
 }
