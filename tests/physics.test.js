@@ -109,14 +109,14 @@ const { physics } = MA;
   assert.ok(state.activationCount >= 1, 'Rotating while docked should increment activationCount');
   assert.ok(state.parcelsLifted >= 1, 'Docked pump activation should lift conveyor parcel');
 
-  // Drive left to ramp (x=190, y=590) and climb onto middle terrace (y=410)
+  // Drive left to ramp (x=190, y=590) and latch climb up onto middle terrace (y=410)
+  let climbing = false;
   for (let i = 0; i < 110; i++) {
     state.time += 0.03;
-    if (state.vehicle.x > 215 && state.vehicle.y > 500) {
-      physics.stepVehicle(cfg, state, { left: true }, 0.03);
-    } else if (state.vehicle.y > 415) {
-      physics.stepVehicle(cfg, state, { up: true }, 0.03);
+    if (!climbing && state.vehicle.x <= 215) {
+      climbing = true;
     }
+    physics.stepVehicle(cfg, state, climbing ? { up: true } : { left: true }, 0.03);
   }
   assert.ok(state.vehicle.y <= 435, `Vehicle should climb ramp onto upper terrace (y=${state.vehicle.y})`);
 }
