@@ -254,14 +254,14 @@
 
     // Check ramp traversal vs terrace ledge driving
     const nearRamp = findNearestRamp(level, v.x, v.y);
-    if (nearRamp && moveY !== 0) {
+    if (nearRamp && (moveY !== 0 || (v.onRampId === nearRamp.id && moveX === 0))) {
       // Ramp interpolation parameter s in [0, 1] from (x1, y1) to (x2, y2)
       const rdx = nearRamp.x2 - nearRamp.x1;
       const rdy = nearRamp.y2 - nearRamp.y1;
       const len = Math.hypot(rdx, rdy) || 1;
       let s = ((v.x - nearRamp.x1) * rdx + (v.y - nearRamp.y1) * rdy) / (len * len);
       // moveY < 0 means climb toward higher terrace (smaller y)
-      const climbSign = rdy < 0 ? -moveY : moveY;
+      const climbSign = moveY === 0 ? 0 : rdy < 0 ? -moveY : moveY;
       s = clamp(s + (climbSign * CONSTANTS.RAMP_SPEED * dt) / len, 0, 1);
       v.x = nearRamp.x1 + rdx * s;
       v.y = nearRamp.y1 + rdy * s;
